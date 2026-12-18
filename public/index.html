@@ -38,6 +38,6 @@ function render(){
  if(document.querySelector("#replace"))document.querySelector("#replace").onclick=()=>socket.emit("replaceHand",{code},r=>{if(r?.hand)hand=r.hand;render()});
  app.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>socket.emit("vote",{code,target:b.dataset.vote}));
 }
-socket.on("state",s=>{state=s;if(host){render();return} if(state.phase==="result"||state.phase==="play")render()});
+socket.on("state",s=>{state=s;if(host){render();return}render();
 if(!code)showJoin();else showJoin();
 </script></body></html>
