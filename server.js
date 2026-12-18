@@ -81,7 +81,7 @@ io.on("connection", socket => {
   socket.on("startGame", ({code}, cb) => {
     const room=rooms.get(code);
     if(!room || room.host!==socket.id) return;
-    if(room.players.size<4) return cb?.({error:"Нужно минимум 4 игрока"});
+if(room.players.size<1) return cb?.({error:"Нужен хотя бы 1 игрок"});
     room.round=1; room.phase="play"; room.judge=null; room.prompt=black[Math.floor(Math.random()*black.length)];
     emit(room); cb?.({ok:true});
   });
@@ -92,8 +92,19 @@ io.on("connection", socket => {
     if(cards.some(c=>!p.hand.includes(c))) return cb?.({error:"Некорректные карты"});
     p.hand=p.hand.filter(c=>!cards.includes(c));
     room.submissions.push({id:socket.id,text:cards.join(" + "),cards});
-    if(room.submissions.length===room.players.size) room.phase="vote";
-    emit(room); cb?.({ok:true});
+
+if(room.submissions.length===room.players.size) {
+  if(room.players.size===1) {
+    room.winner=socket.id;
+    p.score += [5,10,15].includes(room.round)?2:1;
+    room.phase="result";
+    for(const player of room.players.values()) refill(room,player);
+  } else {
+    room.phase="vote";
+  }
+}
+
+emit(room); cb?.({ok:true});
   });
   socket.on("vote", ({code,target}, cb) => {
     const room=rooms.get(code);
