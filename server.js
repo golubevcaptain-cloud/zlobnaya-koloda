@@ -74,7 +74,7 @@ const black = [
   "Как теперь называется этот провальный проект?",
   "Что стало причиной внезапного увольнения?",
   "Какое новое правило придумали для выживания?"
-];const white = Array.from({length:600}, (_,i) => `${starters[i % starters.length]} ${endings[Math.floor(i/starters.length)]}`);, (_,i) => `${starters[i % starters.length]} ${endings[Math.floor(i/starters.length)]}`);
+const white = Array.from({length:600}, (_,i) => `${starters[i % starters.length]} ${endings[Math.floor(i/starters.length)]}`);
 
 const rooms = new Map();
 const code = () => String(Math.floor(1000 + Math.random()*9000));
