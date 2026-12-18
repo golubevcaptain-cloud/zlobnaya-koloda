@@ -266,7 +266,11 @@ socket.on("connect_error",()=>{
   app.innerHTML='<p class="error">Не удалось подключиться к серверу. Обнови страницу через несколько секунд.</p>';
  }
 });
-
+socket.on("hand",h=>{
+ hand=h;
+ selected=[];
+ if(state)render();
+});
 socket.on("state",s=>{
  state=s;
  render();
