@@ -38,5 +38,4 @@ function render(){
  if(document.querySelector("#replace"))document.querySelector("#replace").onclick=()=>socket.emit("replaceHand",{code},r=>{if(r?.hand)hand=r.hand;render()});
  app.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>socket.emit("vote",{code,target:b.dataset.vote}));
 }
-socket.on("state",s=>{state=s;render()});
-</script></body></html>
+socket.on("state",s=>{state=s;render()});</script></body></html>
