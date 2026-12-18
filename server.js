@@ -37,7 +37,7 @@ const black = [
   "Что стало причиной внезапного увольнения?",
   "Какое новое правило придумали для выживания?"
 ];
-const white = Array.from({length:300}, (_,i) => `${starters[i % starters.length]} ${endings[(i*7 + Math.floor(i/20)) % endings.length]}`);
+const white = Array.from({length:300}, (_,i) => `${starters[i % starters.length]} ${endings[Math.floor(i/starters.length)]}`);
 
 const rooms = new Map();
 const code = () => String(Math.floor(1000 + Math.random()*9000));
