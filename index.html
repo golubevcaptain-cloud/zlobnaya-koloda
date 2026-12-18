@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Злобная колода</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101018;color:#f7f4ff;font:16px system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px}h1{font-size:clamp(30px,6vw,54px);margin:8px 0;color:#ff4fd8}
+.panel{background:#1d1b2a;border:1px solid #39334d;border-radius:18px;padding:20px;margin:16px 0}
+button,input{font:inherit;border:0;border-radius:12px;padding:12px 16px;margin:5px}
+button{background:#ff4fd8;color:#180d1c;font-weight:800;cursor:pointer}button:disabled{opacity:.4}
+input{background:#fff;color:#111;max-width:100%}.muted{color:#aaa4b8}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.card{background:#f7f2e8;color:#211d27;border-radius:12px;padding:14px;min-height:100px;text-align:left}
+.card.selected{outline:4px solid #ff4fd8}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#qr{max-width:220px;display:block;margin:12px auto}li{margin:8px 0}
+</style></head><body><main>
+<h1>ЗЛОБНАЯ КОЛОДА</h1><p class="muted">Пати-игра для компании. 4–7 игроков · 15 раундов.</p>
+<div id="app" class="panel">Подключаемся…</div></main>
+<script src="/socket.io/socket.io.js"></script><script>
+const socket=io(), app=document.querySelector("#app");
+let code=new URLSearchParams(location.search).get("room")||"", host=false, hand=[], selected=[], state=null, playerName="";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showJoin(){app.innerHTML=`<h2>Присоединиться к игре</h2><input id="code" placeholder="Код комнаты" value="${esc(code)}"><input id="name" placeholder="Твой ник" maxlength="18"><button id="join">Войти</button><hr><p>Или создай новую комнату на экране ведущего:</p><button id="create">Создать комнату</button><p id="err" class="muted"></p>`;
+document.querySelector("#join").onclick=()=>{code=document.querySelector("#code").value.trim();playerName=document.querySelector("#name").value.trim();socket.emit("joinRoom",{code,name:playerName},r=>{if(r.error)document.querySelector("#err").textContent=r.error;else{hand=r.hand;render()}})};
+document.querySelector("#create").onclick=()=>socket.emit("createRoom",{},r=>{host=true;code=r.code;app.innerHTML=`<h2>Комната ${r.code}</h2><img id="qr" src="${r.qr}"><p>Сканируйте QR или откройте: ${esc(r.url)}</p><p>Ожидаем игроков…</p><button id="start">Начать игру</button><div id="players"></div><p id="err"></p>`;document.querySelector("#start").onclick=()=>socket.emit("startGame",{code},x=>{if(x?.error)document.querySelector("#err").textContent=x.error})});
+}
+function render(){
+ if(!state){showJoin();return}
+ const players=state.players.map(p=>`<li>${esc(p.name)} — ${p.score} очк. ${p.connected?'':'(отключён)'}</li>`).join("");
+ if(host){app.innerHTML=`<h2>Комната ${state.code} · раунд ${state.round||0}/15</h2><p>${state.players.length} игроков</p><ul>${players}</ul><h2>${esc(state.prompt||'Ожидаем игроков')}</h2>${state.submissions.map(s=>`<p>${esc(s.text)}</p>`).join("")}<p>${state.phase==='vote'?'Голосование идёт':state.phase==='result'?'Раунд завершён':''}</p>${state.phase==='result'?`<button id="next">${state.round===15?'Итоги':'Следующий раунд'}</button>`:''}`;
+ if(document.querySelector("#next"))document.querySelector("#next").onclick=()=>socket.emit("nextRound",{code}); return}
+ const my=state.players.find(p=>p.name===playerName);
+ let content=`<h2>Раунд ${state.round}/15 ${state.double?'✨ ДВОЙНЫЕ ОЧКИ':''}</h2><p>${esc(state.prompt)}</p><ul>${players}</ul>`;
+ if(state.phase==="play") content+=`<h3>Твои карты — выбери одну или две</h3><div class="cards">${hand.map((c,i)=>`<button class="card ${selected.includes(i)?'selected':''}" data-i="${i}">${esc(c)}</button>`).join("")}</div><button id="play" ${selected.length? '' :'disabled'}>Сыграть выбранные карты</button><button id="replace">Заменить всю руку (один раз)</button>`;
+ if(state.phase==="vote") content+=`<h3>Голосование: выбери лучший ответ</h3>${state.submissions.filter(s=>s.id!==socket.id).map(s=>`<button class="card" data-vote="${s.id}">${esc(s.text)}</button>`).join("")}`;
+ if(state.phase==="result") content+=`<h3>Раунд завершён!</h3><p>Победитель: ${esc(state.players.find(p=>p.id===state.winner)?.name||'ничья')}</p>`;
+ if(state.phase==="finished") content+=`<h2>Игра окончена!</h2><ol>${[...state.players].sort((a,b)=>b.score-a.score).map(p=>`<li>${esc(p.name)} — ${p.score}</li>`).join("")}</ol>`;
+ app.innerHTML=content;
+ app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{let i=+b.dataset.i;selected=selected.includes(i)?selected.filter(x=>x!==i):selected.length<2?[...selected,i]:selected;render()});
+ if(document.querySelector("#play"))document.querySelector("#play").onclick=()=>{socket.emit("playCards",{code,cards:selected.map(i=>hand[i])},r=>{if(r?.error)alert(r.error);else{hand=hand.filter((_,i)=>!selected.includes(i));selected=[]}})};
+ if(document.querySelector("#replace"))document.querySelector("#replace").onclick=()=>socket.emit("replaceHand",{code},r=>{if(r?.hand)hand=r.hand;render()});
+ app.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>socket.emit("vote",{code,target:b.dataset.vote}));
+}
+socket.on("state",s=>{state=s;if(host){render();return} if(state.phase==="result"||state.phase==="play")render()});
+if(!code)showJoin();else showJoin();
+</script></body></html>
