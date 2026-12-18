@@ -98,8 +98,10 @@ if(room.submissions.length===room.players.size) {
     room.winner=socket.id;
     p.score += [5,10,15].includes(room.round)?2:1;
     room.phase="result";
-    for(const player of room.players.values()) refill(room,player);
-  } else {
+for(const player of room.players.values()) {
+  refill(room,player);
+  io.to(player.id).emit("hand",player.hand);
+}  } else {
     room.phase="vote";
   }
 }
