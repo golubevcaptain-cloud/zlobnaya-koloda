@@ -118,8 +118,10 @@ emit(room); cb?.({ok:true});
       const winner=room.players.get(room.winner);
       if(winner) winner.score += [5,10,15].includes(room.round)?2:1;
       room.phase="result";
-      for(const p of room.players.values()) refill(room,p);
-    }
+for(const p of room.players.values()) {
+  refill(room,p);
+  io.to(p.id).emit("hand",p.hand);
+}    }
     emit(room); cb?.({ok:true});
   });
   socket.on("nextRound", ({code}, cb) => {
